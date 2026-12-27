@@ -1,7 +1,9 @@
-import java.io.File;
+import java.io.IOException;
 import java.util.Scanner;
 
 public class Main {
+
+    private static final TreinoRepository repository = new TreinoRepository();
 
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
@@ -20,21 +22,29 @@ public class Main {
                     Treino meuTreino = criarTreino(scanner);
                     String continuar = "s";
                     while (continuar.equalsIgnoreCase("s")) {
-                        Exercicio novoExercicio = criarExercicio(scanner);
-                        meuTreino.exercicios.add(novoExercicio);
+                        meuTreino.adicionarExercicio(criarExercicio(scanner));
                         System.out.println("-> Exercício adicionado com sucesso!\n");
                         System.out.println("Deseja adicionar outro exercício neste treino? (s/n)");
                         continuar = scanner.nextLine().trim();
                     }
-                    System.out.println("\nTreino finalizado com sucesso!");
                     meuTreino.exibirFicha();
-                    meuTreino.salvarEmArquivo();
+                    try {
+                        repository.salvar(meuTreino);
+                        System.out.println("Treino salvo com sucesso!");
+                    } catch (IOException e) {
+                        System.out.println("Erro ao salvar o treino: " + e.getMessage());
+                    }
                     break;
                 case 2:
-                    String nomeArquivo = lerTexto(scanner, "Digite o nome do treino que deseja acessar:");
-                    Treino treinoCarregado = new Treino(nomeArquivo);
-                    if (treinoCarregado.carregarArquivo()) {
-                        treinoCarregado.exibirFicha();
+                    String nomeTreino = lerTexto(scanner, "Digite o nome do treino que deseja acessar:");
+                    if (!repository.existe(nomeTreino)) {
+                        System.out.println("Treino não encontrado.");
+                        break;
+                    }
+                    try {
+                        repository.carregar(nomeTreino).exibirFicha();
+                    } catch (IOException | NumberFormatException e) {
+                        System.out.println("Erro ao ler o treino: " + e.getMessage());
                     }
                     break;
                 case 3:
@@ -56,13 +66,12 @@ public class Main {
                 System.out.println("O nome não pode ter \\ / : * ? \" < > |");
                 continue;
             }
-            if (new File(nome + ".txt").exists()) {
+            if (repository.existe(nome)) {
                 System.out.println("Esse treino já existe. Substituir? (s/n)");
                 if (!scanner.nextLine().trim().equalsIgnoreCase("s")) {
                     continue;
                 }
             }
-            System.out.println("Treino criado, agora vamos adicionar exercícios!");
             return new Treino(nome);
         }
     }
@@ -74,7 +83,6 @@ public class Main {
         int series = lerInteiro(scanner, "Digite o número de séries:", 1);
         int reps = lerInteiro(scanner, "Digite o número de repetições:", 1);
         double carga = lerCarga(scanner);
-
         return new Exercicio(nome, grupoMuscular, series, reps, carga);
     }
 
@@ -85,7 +93,7 @@ public class Main {
                 int valor = Integer.parseInt(scanner.nextLine().trim());
                 if (valor >= minimo) return valor;
             } catch (NumberFormatException e) {
-                // o texto digitado não é um número inteiro
+                // não é um número inteiro
             }
             System.out.println("Valor inválido. Tente novamente.");
         }
@@ -99,7 +107,7 @@ public class Main {
                 double valor = Double.parseDouble(texto);
                 if (valor >= 0 && Double.isFinite(valor)) return valor;
             } catch (NumberFormatException e) {
-                // o texto digitado não é um número
+                // não é um número
             }
             System.out.println("Valor inválido. Tente novamente.");
         }
