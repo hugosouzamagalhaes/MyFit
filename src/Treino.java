@@ -43,7 +43,7 @@ public class Treino
 
 
     }
-    public void carregarArquivo(){
+    public boolean carregarArquivo(){
         String nomeDoArquivo = this.nome + ".txt";
         File arquivo = new File(nomeDoArquivo);
         try {
@@ -64,9 +64,11 @@ public class Treino
             }
             leitor.close();
             System.out.println("O arquivo " + nomeDoArquivo + " foi carregado com sucesso");
+            return true;
         }
         catch (FileNotFoundException e){
             System.out.println("Nenhum arquivo encontrado com este nome: " + nomeDoArquivo);
+            return false;
         }
     }
 }
